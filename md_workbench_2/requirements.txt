@@ -1,0 +1,10 @@
+PyQt6>=6.6.0
+matplotlib>=3.8.0
+
+# Optional: powers the interactive "Interactive (3D)" Workspace tab (NGL.js,
+# bundled locally — no internet needed at runtime). The app runs fine
+# without it, falling back to the "Lightweight" matplotlib viewer; install
+# this if you want the richer cartoon/ball+stick/surface representations
+# and have a GPU available (it needs WebGL, so it typically won't render
+# over a remote/X11-forwarded session without GPU passthrough).
+PyQt6-WebEngine>=6.6.0

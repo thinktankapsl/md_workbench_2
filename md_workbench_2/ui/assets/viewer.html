@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  html, body, #viewport { width: 100%; height: 100%; margin: 0; padding: 0; overflow: hidden; }
+  body { background: #11141a; }
+  #placeholder {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    color: #5b6577; font: 13px -apple-system, "Segoe UI", sans-serif;
+    pointer-events: none;
+  }
+</style>
+<script src="vendor/ngl.js"></script>
+</head>
+<body>
+<div id="viewport"></div>
+<div id="placeholder">No structure loaded yet</div>
+<script>
+  var stage = new NGL.Stage("viewport", { backgroundColor: "#11141a" });
+  window.addEventListener("resize", function () { stage.handleResize(); }, false);
+
+  var currentRepKind = "cartoon";
+
+  function applyRepresentations(component, kind) {
+    component.removeAllRepresentations();
+    if (kind === "cartoon") {
+      component.addRepresentation("cartoon", { sele: "polymer", color: "sstruc" });
+      component.addRepresentation("ball+stick", { sele: "hetero and not water" });
+      component.addRepresentation("line", { sele: "water", opacity: 0.5 });
+    } else if (kind === "ball+stick") {
+      component.addRepresentation("ball+stick", { sele: "not water" });
+      component.addRepresentation("line", { sele: "water", opacity: 0.4 });
+    } else if (kind === "line") {
+      component.addRepresentation("line", { sele: "*" });
+    } else if (kind === "surface") {
+      component.addRepresentation("surface", { sele: "polymer", opacity: 0.85, color: "electrostatic" });
+      component.addRepresentation("ball+stick", { sele: "hetero and not water" });
+    }
+  }
+
+  // Called from Python with the raw file text and its extension (gro/pdb/...).
+  window.loadStructureFromText = function (text, ext) {
+    if (!stage || !stage.viewer || !stage.viewer.renderer) {
+      // NGL already shows its own "WebGL not supported" message in this case;
+      // don't pile a second, more confusing error message on top of it.
+      return;
+    }
+    document.getElementById("placeholder").style.display = "none";
+    stage.removeAllComponents();
+    var blob = new Blob([text], { type: "text/plain" });
+    stage.loadFile(blob, { ext: ext }).then(function (component) {
+      applyRepresentations(component, currentRepKind);
+      component.autoView();
+      window.__lastComponent = component;
+      if (window.viewerBridge) window.viewerBridge.onStructureLoaded(component.structure.atomCount);
+    }).catch(function (err) {
+      document.getElementById("placeholder").textContent = "Could not parse structure: " + err;
+      document.getElementById("placeholder").style.display = "flex";
+    });
+  };
+
+  window.setRepresentation = function (kind) {
+    currentRepKind = kind;
+    if (window.__lastComponent) applyRepresentations(window.__lastComponent, kind);
+  };
+
+  window.resetView = function () {
+    if (window.__lastComponent) window.__lastComponent.autoView();
+  };
+
+  window.clearStructure = function () {
+    stage.removeAllComponents();
+    window.__lastComponent = null;
+    document.getElementById("placeholder").textContent = "No structure loaded yet";
+    document.getElementById("placeholder").style.display = "flex";
+  };
+</script>
+</body>
+</html>
